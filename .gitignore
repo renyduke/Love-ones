@@ -1,0 +1,12 @@
+# Dependencies
+node_modules
+
+# Production build
+dist
+
+# Local environment & logs
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,170 @@
+/* ============================================
+   38 Months of Love — Cinematic Animations
+   ============================================ */
+
+@keyframes floatUp {
+  0% {
+    transform: translate3d(0, 105vh, 0) scale(0.75) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--max-opacity, 0.45);
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 22px), 50vh, 0) scale(1) rotate(12deg);
+  }
+  88% {
+    opacity: var(--max-opacity, 0.45);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 22px) * -0.8), -12vh, 0) scale(0.85) rotate(-14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes softTwinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes gentleDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 28px rgba(164, 19, 60, 0.32),
+      0 0 70px rgba(89, 13, 34, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 0 44px rgba(164, 19, 60, 0.56),
+      0 0 110px rgba(255, 179, 198, 0.2);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes heartbeatGlow {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 16px rgba(164, 19, 60, 0.55));
+  }
+  14% {
+    transform: scale(1.13);
+    filter: drop-shadow(0 0 28px rgba(255, 179, 198, 0.72));
+  }
+  28% {
+    transform: scale(1.03);
+    filter: drop-shadow(0 0 18px rgba(164, 19, 60, 0.6));
+  }
+  42% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 36px rgba(255, 179, 198, 0.85));
+  }
+  70% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 16px rgba(164, 19, 60, 0.55));
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes cursorTrailFade {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2) translateY(-22px);
+  }
+}
+
+/* Reusable Animation Classes */
+.floating-heart-item {
+  position: fixed;
+  bottom: -40px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: floatUp;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.glow-particle-item {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation-name: softTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.shimmer-text {
+  background: linear-gradient(
+    100deg,
+    #ffffff 15%,
+    #ffe5ec 38%,
+    #ffb3c6 50%,
+    #ffe5ec 62%,
+    #ffffff 85%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerSweep 7s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: gentleDrift 4.8s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: glowPulse 4.5s ease-in-out infinite;
+}
+
+.animate-heartbeat {
+  animation: heartbeatGlow 2.4s ease-in-out infinite;
+}
+
+.cursor-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  animation: cursorTrailFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
