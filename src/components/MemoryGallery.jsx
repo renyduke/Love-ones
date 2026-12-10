@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Camera,
@@ -11,6 +11,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
+  Play,
+  Pause,
+  Images,
 } from 'lucide-react';
 import { MEMORY_ITEMS } from '../data/anniversaryData';
 
@@ -21,6 +24,35 @@ const ICON_MAP = {
   heart: Heart,
   camera: Camera,
   infinity: InfinityIcon,
+};
+
+// Smooth directional slide + gentle zoom & fade variants
+const SLIDE_VARIANTS = {
+  enter: (direction) => ({
+    x: direction > 0 ? '100%' : '-100%',
+    opacity: 0.35,
+    scale: 1.06,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+    transition: {
+      x: { type: 'spring', stiffness: 260, damping: 30, mass: 0.9 },
+      opacity: { duration: 0.45, ease: 'easeOut' },
+      scale: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+    },
+  },
+  exit: (direction) => ({
+    x: direction > 0 ? '-60%' : '60%',
+    opacity: 0,
+    scale: 0.96,
+    transition: {
+      x: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+      opacity: { duration: 0.35, ease: 'easeIn' },
+      scale: { duration: 0.4, ease: 'easeIn' },
+    },
+  }),
 };
 
 function MemoryPlaceholderVisual({ item, large = false }) {
@@ -41,7 +73,6 @@ function MemoryPlaceholderVisual({ item, large = false }) {
         overflow: 'hidden',
       }}
     >
-      {/* Ambient soft glow orb */}
       <div
         aria-hidden="true"
         style={{
@@ -55,7 +86,6 @@ function MemoryPlaceholderVisual({ item, large = false }) {
         }}
       />
 
-      {/* Decorative subtle double-ring */}
       <div
         style={{
           position: 'relative',
@@ -105,40 +135,330 @@ function MemoryPlaceholderVisual({ item, large = false }) {
   );
 }
 
+/**
+ * Animated auto-sliding photo carousel rendered inside a memory card
+ * whenever that chapter has multiple photos in `item.slides`.
+ */
+function CardSlideshow({ slides, onExpandAt }) {
+  const [[slideIdx, direction], setSlideState] = useState([0, 1]);
+  const [paused, setPaused] = useState(false);
+
+  const paginate = useCallback(
+    (delta) => {
+      setSlideState(([curr]) => [
+        (curr + delta + slides.length) % slides.length,
+        delta,
+      ]);
+    },
+    [slides.length]
+  );
+
+  const goToSlide = (targetIdx, e) => {
+    e.stopPropagation();
+    setSlideState(([curr]) => [targetIdx, targetIdx >= curr ? 1 : -1]);
+  };
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      paginate(1);
+    }, 3600);
+    return () => clearInterval(timer);
+  }, [paused, paginate]);
+
+  const activeSlide = slides[slideIdx];
+
+  return (
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onClick={() => onExpandAt(slideIdx)}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        backgroundColor: '#140A0E',
+      }}
+    >
+      <AnimatePresence initial={false} custom={direction} mode="popLayout">
+        <motion.img
+          key={activeSlide.src}
+          src={activeSlide.src}
+          alt={activeSlide.alt}
+          custom={direction}
+          variants={SLIDE_VARIANTS}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          loading="lazy"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: activeSlide.objectPosition || 'center center',
+            display: 'block',
+          }}
+        />
+      </AnimatePresence>
+
+      {/* Soft bottom gradient for legible dots */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(180deg, rgba(20,10,14,0.28) 0%, transparent 32%, transparent 66%, rgba(20,10,14,0.68) 100%)',
+          pointerEvents: 'none',
+          zIndex: 2,
+        }}
+      />
+
+      {/* Slide counter pill */}
+      <span
+        style={{
+          position: 'absolute',
+          top: '14px',
+          left: '14px',
+          zIndex: 3,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          padding: '5px 10px',
+          borderRadius: '999px',
+          background: 'rgba(20, 10, 14, 0.62)',
+          border: '1px solid rgba(255, 179, 198, 0.3)',
+          backdropFilter: 'blur(8px)',
+          fontSize: '0.7rem',
+          fontWeight: 500,
+          letterSpacing: '0.06em',
+          color: '#FFE5EC',
+        }}
+      >
+        <Images size={12} color="#FFB3C6" />
+        <span>
+          {slideIdx + 1} / {slides.length}
+        </span>
+      </span>
+
+      {/* Inline Prev / Next buttons */}
+      <button
+        type="button"
+        aria-label="Previous photo"
+        onClick={(e) => {
+          e.stopPropagation();
+          paginate(-1);
+        }}
+        style={{
+          position: 'absolute',
+          left: '10px',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 3,
+          width: '30px',
+          height: '30px',
+          borderRadius: '50%',
+          border: '1px solid rgba(255, 229, 236, 0.28)',
+          background: 'rgba(20, 10, 14, 0.54)',
+          backdropFilter: 'blur(6px)',
+          color: '#FFE5EC',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ChevronLeft size={16} />
+      </button>
+
+      <button
+        type="button"
+        aria-label="Next photo"
+        onClick={(e) => {
+          e.stopPropagation();
+          paginate(1);
+        }}
+        style={{
+          position: 'absolute',
+          right: '10px',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 3,
+          width: '30px',
+          height: '30px',
+          borderRadius: '50%',
+          border: '1px solid rgba(255, 229, 236, 0.28)',
+          background: 'rgba(20, 10, 14, 0.54)',
+          backdropFilter: 'blur(6px)',
+          color: '#FFE5EC',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ChevronRight size={16} />
+      </button>
+
+      {/* Interactive slide dots */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '12px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 3,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+        }}
+      >
+        {slides.map((_, idx) => {
+          const active = idx === slideIdx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              aria-label={`Go to slide ${idx + 1}`}
+              onClick={(e) => goToSlide(idx, e)}
+              style={{
+                width: active ? '20px' : '7px',
+                height: '7px',
+                borderRadius: '999px',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                background: active
+                  ? '#FFB3C6'
+                  : 'rgba(255, 229, 236, 0.45)',
+                boxShadow: active
+                  ? '0 0 10px rgba(255, 179, 198, 0.8)'
+                  : 'none',
+                transition: 'width 0.3s ease, background 0.3s ease',
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {/* Smooth animated progress bar */}
+      {!paused && (
+        <motion.div
+          key={`progress-${slideIdx}`}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 3.6, ease: 'linear' }}
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: '2.5px',
+            transformOrigin: 'left center',
+            background: 'linear-gradient(90deg, #A4133C, #FFB3C6)',
+            zIndex: 4,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function MemoryGallery() {
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [[lightboxSlide, slideDir], setLightboxSlideState] = useState([0, 1]);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   const selectedItem =
     selectedIndex !== null ? MEMORY_ITEMS[selectedIndex] : null;
+  const activeSlides = selectedItem?.slides || null;
 
-  const handleNext = (e) => {
-    if (e) e.stopPropagation();
-    setSelectedIndex((prev) =>
-      prev === null ? null : (prev + 1) % MEMORY_ITEMS.length
-    );
+  const openChapter = (chapterIndex, initialSlide = 0) => {
+    setSelectedIndex(chapterIndex);
+    setLightboxSlideState([initialSlide, 1]);
+    setIsAutoPlaying(true);
   };
 
-  const handlePrev = (e) => {
+  const handleNextSlideOrChapter = useCallback(
+    (e) => {
+      if (e) e.stopPropagation();
+      if (activeSlides && activeSlides.length > 1) {
+        setLightboxSlideState(([curr]) => [
+          (curr + 1) % activeSlides.length,
+          1,
+        ]);
+      } else {
+        setSelectedIndex((prev) =>
+          prev === null ? null : (prev + 1) % MEMORY_ITEMS.length
+        );
+        setLightboxSlideState([0, 1]);
+      }
+    },
+    [activeSlides]
+  );
+
+  const handlePrevSlideOrChapter = useCallback(
+    (e) => {
+      if (e) e.stopPropagation();
+      if (activeSlides && activeSlides.length > 1) {
+        setLightboxSlideState(([curr]) => [
+          (curr - 1 + activeSlides.length) % activeSlides.length,
+          -1,
+        ]);
+      } else {
+        setSelectedIndex((prev) =>
+          prev === null
+            ? null
+            : (prev - 1 + MEMORY_ITEMS.length) % MEMORY_ITEMS.length
+        );
+        setLightboxSlideState([0, -1]);
+      }
+    },
+    [activeSlides]
+  );
+
+  const switchChapter = (delta, e) => {
     if (e) e.stopPropagation();
     setSelectedIndex((prev) =>
       prev === null
         ? null
-        : (prev - 1 + MEMORY_ITEMS.length) % MEMORY_ITEMS.length
+        : (prev + delta + MEMORY_ITEMS.length) % MEMORY_ITEMS.length
     );
+    setLightboxSlideState([0, delta]);
   };
 
+  // Auto-play inside Lightbox when viewing a multi-photo chapter
+  useEffect(() => {
+    if (!activeSlides || activeSlides.length <= 1 || !isAutoPlaying) return;
+    const timer = setInterval(() => {
+      setLightboxSlideState(([curr]) => [
+        (curr + 1) % activeSlides.length,
+        1,
+      ]);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [activeSlides, isAutoPlaying]);
+
+  // Keyboard shortcuts
   useEffect(() => {
     if (selectedIndex === null) return;
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setSelectedIndex(null);
-      if (e.key === 'ArrowRight') handleNext();
-      if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'ArrowRight') handleNextSlideOrChapter();
+      if (e.key === 'ArrowLeft') handlePrevSlideOrChapter();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex]);
+  }, [selectedIndex, handleNextSlideOrChapter, handlePrevSlideOrChapter]);
+
+  const currentLightboxPhoto = activeSlides
+    ? activeSlides[lightboxSlide % activeSlides.length]
+    : null;
 
   return (
     <section id="memories" className="section-container">
@@ -175,134 +495,145 @@ export default function MemoryGallery() {
           gap: '24px',
         }}
       >
-        {MEMORY_ITEMS.map((item, index) => (
-          <motion.article
-            key={item.id}
-            className="memory-card-interactive"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.18 }}
-            transition={{
-              duration: 0.72,
-              delay: (index % 3) * 0.1,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            whileHover={{ y: -6 }}
-            onClick={() => setSelectedIndex(index)}
-            role="button"
-            tabIndex={0}
-            aria-label={`View memory: ${item.title}`}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setSelectedIndex(index);
-            }}
-            style={{
-              position: 'relative',
-              borderRadius: '22px',
-              overflow: 'hidden',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-subtle)',
-              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.38)',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
-            }}
-          >
-            {/* Visual Container */}
-            <div
+        {MEMORY_ITEMS.map((item, index) => {
+          const hasSlides = Array.isArray(item.slides) && item.slides.length > 1;
+
+          return (
+            <motion.article
+              key={item.id}
+              className="memory-card-interactive"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.18 }}
+              transition={{
+                duration: 0.72,
+                delay: (index % 3) * 0.1,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              whileHover={{ y: -6 }}
+              onClick={() => openChapter(index, 0)}
+              role="button"
+              tabIndex={0}
+              aria-label={`View memory: ${item.title}`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') openChapter(index, 0);
+              }}
               style={{
                 position: 'relative',
-                width: '100%',
-                aspectRatio: '4 / 3',
+                borderRadius: '22px',
                 overflow: 'hidden',
-              }}
-            >
-              {item.image ? (
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  loading="lazy"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    display: 'block',
-                    transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                />
-              ) : (
-                <MemoryPlaceholderVisual item={item} />
-              )}
-
-              {/* Subtle expand pill */}
-              <span
-                style={{
-                  position: 'absolute',
-                  top: '14px',
-                  right: '14px',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  background: 'rgba(20, 10, 14, 0.56)',
-                  border: '1px solid rgba(255, 179, 198, 0.25)',
-                  backdropFilter: 'blur(8px)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFE5EC',
-                }}
-              >
-                <Maximize2 size={13} />
-              </span>
-            </div>
-
-            {/* Card Text Details */}
-            <div
-              style={{
-                padding: '20px 22px 24px',
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: '0 16px 40px rgba(0, 0, 0, 0.38)',
+                cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
-                flex: 1,
+                transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
               }}
             >
-              <span
+              {/* Visual Container */}
+              <div
                 style={{
-                  fontSize: '0.72rem',
-                  letterSpacing: '0.16em',
-                  textTransform: 'uppercase',
-                  color: '#FFB3C6',
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '4 / 3',
+                  overflow: 'hidden',
                 }}
               >
-                {item.date}
-              </span>
-              <h3
+                {hasSlides ? (
+                  <CardSlideshow
+                    slides={item.slides}
+                    onExpandAt={(startIdx) => openChapter(index, startIdx)}
+                  />
+                ) : item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading="lazy"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  />
+                ) : (
+                  <MemoryPlaceholderVisual item={item} />
+                )}
+
+                {/* Subtle expand pill */}
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '14px',
+                    right: '14px',
+                    zIndex: 4,
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    background: 'rgba(20, 10, 14, 0.56)',
+                    border: '1px solid rgba(255, 179, 198, 0.25)',
+                    backdropFilter: 'blur(8px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#FFE5EC',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <Maximize2 size={13} />
+                </span>
+              </div>
+
+              {/* Card Text Details */}
+              <div
                 style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: '1.48rem',
-                  fontWeight: 600,
-                  color: '#FFFFFF',
-                  lineHeight: 1.2,
+                  padding: '20px 22px 24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  flex: 1,
                 }}
               >
-                {item.title}
-              </h3>
-              <p
-                style={{
-                  fontSize: '0.9rem',
-                  color: 'var(--text-secondary)',
-                  fontWeight: 300,
-                  lineHeight: 1.6,
-                }}
-              >
-                {item.caption}
-              </p>
-            </div>
-          </motion.article>
-        ))}
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    letterSpacing: '0.16em',
+                    textTransform: 'uppercase',
+                    color: '#FFB3C6',
+                  }}
+                >
+                  {item.date}
+                </span>
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: '1.48rem',
+                    fontWeight: 600,
+                    color: '#FFFFFF',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {item.title}
+                </h3>
+                <p
+                  style={{
+                    fontSize: '0.9rem',
+                    color: 'var(--text-secondary)',
+                    fontWeight: 300,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {item.caption}
+                </p>
+              </div>
+            </motion.article>
+          );
+        })}
       </div>
 
-      {/* Click-to-Expand Lightbox Modal */}
+      {/* Click-to-Expand Slideshow Lightbox Modal */}
       <AnimatePresence>
         {selectedItem && (
           <motion.div
@@ -316,12 +647,12 @@ export default function MemoryGallery() {
               position: 'fixed',
               inset: 0,
               zIndex: 80,
-              background: 'rgba(12, 5, 8, 0.88)',
-              backdropFilter: 'blur(14px)',
+              background: 'rgba(12, 5, 8, 0.9)',
+              backdropFilter: 'blur(16px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '24px',
+              padding: '20px',
             }}
           >
             <motion.div
@@ -333,50 +664,150 @@ export default function MemoryGallery() {
               style={{
                 position: 'relative',
                 width: '100%',
-                maxWidth: '720px',
+                maxWidth: '780px',
+                maxHeight: '92vh',
+                overflowY: 'auto',
                 borderRadius: '26px',
-                overflow: 'hidden',
                 background: '#1C0B11',
                 border: '1px solid rgba(255, 179, 198, 0.3)',
                 boxShadow:
                   '0 32px 90px rgba(0, 0, 0, 0.72), 0 0 60px rgba(164, 19, 60, 0.28)',
               }}
             >
-              {/* Close button */}
-              <button
-                type="button"
-                aria-label="Close memory viewer"
-                onClick={() => setSelectedIndex(null)}
+              {/* Top-right controls: Autoplay toggle (for slides) + Close */}
+              <div
                 style={{
                   position: 'absolute',
-                  top: '16px',
-                  right: '16px',
-                  zIndex: 10,
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '50%',
-                  border: '1px solid rgba(255, 229, 236, 0.3)',
-                  background: 'rgba(20, 10, 14, 0.72)',
-                  color: '#FFFFFF',
-                  cursor: 'pointer',
+                  top: '14px',
+                  right: '14px',
+                  zIndex: 12,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: '8px',
                 }}
               >
-                <X size={18} />
-              </button>
+                {activeSlides && activeSlides.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={isAutoPlaying ? 'Pause slideshow' : 'Play slideshow'}
+                    onClick={() => setIsAutoPlaying((p) => !p)}
+                    style={{
+                      height: '36px',
+                      padding: '0 12px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(255, 229, 236, 0.28)',
+                      background: 'rgba(20, 10, 14, 0.72)',
+                      backdropFilter: 'blur(8px)',
+                      color: '#FFE5EC',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    {isAutoPlaying ? <Pause size={13} /> : <Play size={13} />}
+                    <span>{isAutoPlaying ? 'Pause' : 'Play'}</span>
+                  </button>
+                )}
 
-              {/* Expanded Visual */}
+                <button
+                  type="button"
+                  aria-label="Close memory viewer"
+                  onClick={() => setSelectedIndex(null)}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    border: '1px solid rgba(255, 229, 236, 0.3)',
+                    background: 'rgba(20, 10, 14, 0.72)',
+                    backdropFilter: 'blur(8px)',
+                    color: '#FFFFFF',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Expanded Visual Stage */}
               <div
                 style={{
                   position: 'relative',
                   width: '100%',
                   aspectRatio: '16 / 10',
+                  minHeight: '280px',
                   background: '#140A0E',
+                  overflow: 'hidden',
                 }}
               >
-                {selectedItem.image ? (
+                {currentLightboxPhoto ? (
+                  <AnimatePresence
+                    initial={false}
+                    custom={slideDir}
+                    mode="popLayout"
+                  >
+                    <motion.div
+                      key={currentLightboxPhoto.src}
+                      custom={slideDir}
+                      variants={SLIDE_VARIANTS}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.22}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -60) handleNextSlideOrChapter();
+                        else if (info.offset.x > 60) handlePrevSlideOrChapter();
+                      }}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        cursor: 'grab',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {/* Blurred romantic ambient backdrop for portrait photos */}
+                      <img
+                        src={currentLightboxPhoto.src}
+                        alt=""
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          inset: '-10%',
+                          width: '120%',
+                          height: '120%',
+                          objectFit: 'cover',
+                          filter: 'blur(26px) brightness(0.38)',
+                          transform: 'scale(1.08)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+
+                      {/* Full uncropped photo */}
+                      <img
+                        src={currentLightboxPhoto.src}
+                        alt={currentLightboxPhoto.alt}
+                        draggable={false}
+                        style={{
+                          position: 'relative',
+                          zIndex: 2,
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          objectFit: 'contain',
+                          display: 'block',
+                          boxShadow: '0 14px 40px rgba(0, 0, 0, 0.5)',
+                        }}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                ) : selectedItem.image ? (
                   <img
                     src={selectedItem.image}
                     alt={selectedItem.title}
@@ -394,18 +825,20 @@ export default function MemoryGallery() {
                 {/* Prev / Next Controls */}
                 <button
                   type="button"
-                  aria-label="Previous memory"
-                  onClick={handlePrev}
+                  aria-label={activeSlides ? 'Previous photo' : 'Previous memory'}
+                  onClick={handlePrevSlideOrChapter}
                   style={{
                     position: 'absolute',
                     left: '14px',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
+                    zIndex: 10,
+                    width: '42px',
+                    height: '42px',
                     borderRadius: '50%',
-                    border: '1px solid rgba(255, 229, 236, 0.28)',
-                    background: 'rgba(20, 10, 14, 0.65)',
+                    border: '1px solid rgba(255, 229, 236, 0.32)',
+                    background: 'rgba(20, 10, 14, 0.68)',
+                    backdropFilter: 'blur(8px)',
                     color: '#FFE5EC',
                     cursor: 'pointer',
                     display: 'flex',
@@ -413,23 +846,25 @@ export default function MemoryGallery() {
                     justifyContent: 'center',
                   }}
                 >
-                  <ChevronLeft size={20} />
+                  <ChevronLeft size={21} />
                 </button>
 
                 <button
                   type="button"
-                  aria-label="Next memory"
-                  onClick={handleNext}
+                  aria-label={activeSlides ? 'Next photo' : 'Next memory'}
+                  onClick={handleNextSlideOrChapter}
                   style={{
                     position: 'absolute',
                     right: '14px',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
+                    zIndex: 10,
+                    width: '42px',
+                    height: '42px',
                     borderRadius: '50%',
-                    border: '1px solid rgba(255, 229, 236, 0.28)',
-                    background: 'rgba(20, 10, 14, 0.65)',
+                    border: '1px solid rgba(255, 229, 236, 0.32)',
+                    background: 'rgba(20, 10, 14, 0.68)',
+                    backdropFilter: 'blur(8px)',
                     color: '#FFE5EC',
                     cursor: 'pointer',
                     display: 'flex',
@@ -437,18 +872,84 @@ export default function MemoryGallery() {
                     justifyContent: 'center',
                   }}
                 >
-                  <ChevronRight size={20} />
+                  <ChevronRight size={21} />
                 </button>
               </div>
 
-              {/* Lightbox Caption */}
-              <div style={{ padding: '24px 28px 28px' }}>
+              {/* Thumbnail Strip for Multi-Photo Chapters */}
+              {activeSlides && activeSlides.length > 1 && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    padding: '14px 20px 6px',
+                    overflowX: 'auto',
+                    background: 'rgba(20, 10, 14, 0.55)',
+                    borderBottom: '1px solid rgba(255, 179, 198, 0.12)',
+                  }}
+                >
+                  {activeSlides.map((slide, idx) => {
+                    const isActive = idx === lightboxSlide;
+                    return (
+                      <button
+                        key={slide.src}
+                        type="button"
+                        aria-label={`View photo ${idx + 1}`}
+                        onClick={() =>
+                          setLightboxSlideState(([curr]) => [
+                            idx,
+                            idx >= curr ? 1 : -1,
+                          ])
+                        }
+                        style={{
+                          position: 'relative',
+                          width: '56px',
+                          height: '42px',
+                          flexShrink: 0,
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          padding: 0,
+                          cursor: 'pointer',
+                          border: isActive
+                            ? '2px solid #FFB3C6'
+                            : '1px solid rgba(255, 179, 198, 0.22)',
+                          opacity: isActive ? 1 : 0.55,
+                          transform: isActive ? 'scale(1.06)' : 'scale(1)',
+                          boxShadow: isActive
+                            ? '0 0 14px rgba(255, 179, 198, 0.45)'
+                            : 'none',
+                          transition:
+                            'transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease',
+                        }}
+                      >
+                        <img
+                          src={slide.src}
+                          alt={slide.alt}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            objectPosition: slide.objectPosition || 'center',
+                            display: 'block',
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Lightbox Caption & Chapter Navigation */}
+              <div style={{ padding: '22px 28px 26px' }}>
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     marginBottom: '8px',
+                    gap: '12px',
                   }}
                 >
                   <span
@@ -460,15 +961,29 @@ export default function MemoryGallery() {
                     }}
                   >
                     {selectedItem.date}
+                    {activeSlides
+                      ? ` • Photo ${lightboxSlide + 1} of ${activeSlides.length}`
+                      : ''}
                   </span>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {selectedIndex + 1} / {MEMORY_ITEMS.length}
-                  </span>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={(e) => switchChapter(-1, e)}
+                      style={{ padding: '5px 10px', fontSize: '0.72rem' }}
+                    >
+                      Prev Chapter
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={(e) => switchChapter(1, e)}
+                      style={{ padding: '5px 10px', fontSize: '0.72rem' }}
+                    >
+                      Next Chapter
+                    </button>
+                  </div>
                 </div>
 
                 <h3
@@ -477,14 +992,14 @@ export default function MemoryGallery() {
                     fontSize: '1.8rem',
                     fontWeight: 600,
                     color: '#FFFFFF',
-                    marginBottom: '10px',
+                    marginBottom: '8px',
                   }}
                 >
                   {selectedItem.title}
                 </h3>
                 <p
                   style={{
-                    fontSize: '0.98rem',
+                    fontSize: '0.96rem',
                     color: 'var(--text-secondary)',
                     fontWeight: 300,
                     lineHeight: 1.7,
