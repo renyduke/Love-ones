@@ -155,7 +155,19 @@
 }
 
 .animate-glow-pulse {
+  box-shadow:
+    0 0 32px rgba(164, 19, 60, 0.4),
+    0 0 80px rgba(89, 13, 34, 0.28);
   animation: glowPulse 4.5s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+  .animate-glow-pulse {
+    animation: none;
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.52),
+      0 0 36px rgba(164, 19, 60, 0.34);
+  }
 }
 
 .animate-heartbeat {

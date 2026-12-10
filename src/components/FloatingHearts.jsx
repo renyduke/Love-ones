@@ -1,15 +1,42 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 /**
  * Ambient floating hearts and soft glowing particles.
  * Uses pure CSS keyframe animations on GPU-composited properties
- * for silky-smooth performance on both desktop and mobile.
+ * and automatically scales down particle counts on mobile for 60fps scrolling.
  */
 export default function FloatingHearts({ intensity = 'ambient' }) {
-  const heartCount =
-    intensity === 'celebration' ? 28 : intensity === 'intro' ? 18 : 14;
-  const particleCount =
-    intensity === 'celebration' ? 32 : intensity === 'intro' ? 24 : 20;
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const heartCount = isMobile
+    ? intensity === 'celebration'
+      ? 12
+      : intensity === 'intro'
+      ? 9
+      : 6
+    : intensity === 'celebration'
+    ? 28
+    : intensity === 'intro'
+    ? 18
+    : 14;
+
+  const particleCount = isMobile
+    ? intensity === 'celebration'
+      ? 14
+      : 8
+    : intensity === 'celebration'
+    ? 32
+    : intensity === 'intro'
+    ? 24
+    : 20;
 
   const hearts = useMemo(() => {
     const colors = ['#FFB3C6', '#FFE5EC', '#A4133C', '#FF7597'];
@@ -19,11 +46,11 @@ export default function FloatingHearts({ intensity = 'ambient' }) {
       const size = 10 + ((i * 7) % 14);
       const duration = 12 + ((i * 3.7) % 14);
       const delay = -((i * 2.3) % 16);
-      const driftX = ((i % 2 === 0 ? 1 : -1) * (14 + ((i * 9) % 28)));
+      const driftX = (i % 2 === 0 ? 1 : -1) * (14 + ((i * 9) % 28));
       const maxOpacity =
         intensity === 'celebration'
-          ? 0.42 + ((i % 4) * 0.1)
-          : 0.18 + ((i % 4) * 0.08);
+          ? 0.42 + (i % 4) * 0.1
+          : 0.18 + (i % 4) * 0.08;
 
       return {
         id: `heart-${i}`,
@@ -34,10 +61,10 @@ export default function FloatingHearts({ intensity = 'ambient' }) {
         driftX: `${driftX}px`,
         maxOpacity: maxOpacity.toFixed(2),
         color: colors[i % colors.length],
-        blur: size < 14 ? '0.6px' : '0px',
+        blur: !isMobile && size < 14 ? '0.6px' : '0px',
       };
     });
-  }, [heartCount, intensity]);
+  }, [heartCount, intensity, isMobile]);
 
   const particles = useMemo(() => {
     return Array.from({ length: particleCount }, (_, i) => {

@@ -87,11 +87,10 @@ export default function LoveLetter() {
           padding: 'clamp(30px, 5vw, 62px) clamp(24px, 5.5vw, 64px)',
           borderRadius: '26px',
           background:
-            'linear-gradient(160deg, rgba(45, 14, 25, 0.86) 0%, rgba(25, 10, 16, 0.94) 55%, rgba(42, 11, 22, 0.88) 100%)',
+            'linear-gradient(160deg, rgba(45, 14, 25, 0.94) 0%, rgba(25, 10, 16, 0.98) 55%, rgba(42, 11, 22, 0.95) 100%)',
           border: '1px solid rgba(255, 179, 198, 0.24)',
           boxShadow:
-            '0 28px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(164, 19, 60, 0.16), inset 0 1px 0 rgba(255, 229, 236, 0.16)',
-          backdropFilter: 'blur(18px)',
+            '0 24px 64px rgba(0, 0, 0, 0.52), 0 0 48px rgba(164, 19, 60, 0.16), inset 0 1px 0 rgba(255, 229, 236, 0.16)',
           overflow: 'hidden',
         }}
       >

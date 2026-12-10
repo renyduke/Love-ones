@@ -45,7 +45,6 @@ html {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
 }
 
 body {
@@ -56,8 +55,8 @@ body {
     radial-gradient(ellipse 60% 45% at 85% 40%, rgba(164, 19, 60, 0.16), transparent 60%),
     radial-gradient(ellipse 55% 45% at 15% 75%, rgba(89, 13, 34, 0.28), transparent 65%);
   color: var(--text-primary);
-  overflow-x: hidden;
   line-height: 1.65;
+  -webkit-overflow-scrolling: touch;
 }
 
 ::selection {
@@ -345,6 +344,9 @@ body {
     max-width: 420px;
     padding: 5px;
     gap: 0;
+    background: rgba(20, 10, 14, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .floating-nav-links {

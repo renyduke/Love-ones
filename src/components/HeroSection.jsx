@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Heart, ChevronDown, Sparkles } from 'lucide-react';
 import couplePhoto from '../assets/couple-photo.jpg';
@@ -13,14 +13,24 @@ const FRAME_HEARTS = [
 
 export default function HeroSection() {
   const heroRef = useRef(null);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 769px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
 
-  // Gentle cinematic parallax on the ambient glow & photo frame
-  const glowY = useTransform(scrollYProgress, [0, 1], [0, 80]);
-  const photoY = useTransform(scrollYProgress, [0, 1], [0, 32]);
+  // Gentle cinematic parallax on desktop only (keeps mobile scrolling 60fps native)
+  const glowY = useTransform(scrollYProgress, [0, 1], [0, isDesktop ? 80 : 0]);
+  const photoY = useTransform(scrollYProgress, [0, 1], [0, isDesktop ? 32 : 0]);
 
   return (
     <section
@@ -50,8 +60,7 @@ export default function HeroSection() {
           height: 'min(520px, 65vh)',
           borderRadius: '50%',
           background:
-            'radial-gradient(ellipse at center, rgba(164, 19, 60, 0.34) 0%, rgba(89, 13, 34, 0.18) 45%, transparent 74%)',
-          filter: 'blur(42px)',
+            'radial-gradient(ellipse at center, rgba(164, 19, 60, 0.34) 0%, rgba(89, 13, 34, 0.16) 42%, transparent 72%)',
           pointerEvents: 'none',
           zIndex: 0,
         }}
@@ -186,7 +195,6 @@ export default function HeroSection() {
               background:
                 'linear-gradient(145deg, rgba(255, 179, 198, 0.28) 0%, rgba(164, 19, 60, 0.32) 48%, rgba(89, 13, 34, 0.55) 100%)',
               border: '1px solid rgba(255, 229, 236, 0.28)',
-              backdropFilter: 'blur(10px)',
             }}
           >
             {/* Inner photo mat preserving the full original landscape composition */}

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
 import {
   Camera,
   Sparkles,
@@ -140,6 +140,8 @@ function MemoryPlaceholderVisual({ item, large = false }) {
  * whenever that chapter has multiple photos in `item.slides`.
  */
 function CardSlideshow({ slides, onExpandAt }) {
+  const containerRef = useRef(null);
+  const isInView = useInView(containerRef, { amount: 0.25 });
   const [[slideIdx, direction], setSlideState] = useState([0, 1]);
   const [paused, setPaused] = useState(false);
 
@@ -159,17 +161,18 @@ function CardSlideshow({ slides, onExpandAt }) {
   };
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || !isInView) return;
     const timer = setInterval(() => {
       paginate(1);
-    }, 3600);
+    }, 3800);
     return () => clearInterval(timer);
-  }, [paused, paginate]);
+  }, [paused, isInView, paginate]);
 
   const activeSlide = slides[slideIdx];
 
   return (
     <div
+      ref={containerRef}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onClick={() => onExpandAt(slideIdx)}
@@ -192,6 +195,7 @@ function CardSlideshow({ slides, onExpandAt }) {
           animate="center"
           exit="exit"
           loading="lazy"
+          decoding="async"
           style={{
             position: 'absolute',
             inset: 0,
@@ -229,9 +233,8 @@ function CardSlideshow({ slides, onExpandAt }) {
           gap: '5px',
           padding: '5px 10px',
           borderRadius: '999px',
-          background: 'rgba(20, 10, 14, 0.62)',
+          background: 'rgba(20, 10, 14, 0.78)',
           border: '1px solid rgba(255, 179, 198, 0.3)',
-          backdropFilter: 'blur(8px)',
           fontSize: '0.7rem',
           fontWeight: 500,
           letterSpacing: '0.06em',
@@ -262,8 +265,7 @@ function CardSlideshow({ slides, onExpandAt }) {
           height: '30px',
           borderRadius: '50%',
           border: '1px solid rgba(255, 229, 236, 0.28)',
-          background: 'rgba(20, 10, 14, 0.54)',
-          backdropFilter: 'blur(6px)',
+          background: 'rgba(20, 10, 14, 0.72)',
           color: '#FFE5EC',
           cursor: 'pointer',
           display: 'flex',
@@ -291,8 +293,7 @@ function CardSlideshow({ slides, onExpandAt }) {
           height: '30px',
           borderRadius: '50%',
           border: '1px solid rgba(255, 229, 236, 0.28)',
-          background: 'rgba(20, 10, 14, 0.54)',
-          backdropFilter: 'blur(6px)',
+          background: 'rgba(20, 10, 14, 0.72)',
           color: '#FFE5EC',
           cursor: 'pointer',
           display: 'flex',
@@ -344,13 +345,13 @@ function CardSlideshow({ slides, onExpandAt }) {
         })}
       </div>
 
-      {/* Smooth animated progress bar */}
-      {!paused && (
+      {/* Smooth animated progress bar (only runs while card is visible) */}
+      {!paused && isInView && (
         <motion.div
           key={`progress-${slideIdx}`}
           initial={{ scaleX: 0 }}
           animate={{ scaleX: 1 }}
-          transition={{ duration: 3.6, ease: 'linear' }}
+          transition={{ duration: 3.8, ease: 'linear' }}
           style={{
             position: 'absolute',
             bottom: 0,
@@ -572,9 +573,8 @@ export default function MemoryGallery() {
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    background: 'rgba(20, 10, 14, 0.56)',
+                    background: 'rgba(20, 10, 14, 0.72)',
                     border: '1px solid rgba(255, 179, 198, 0.25)',
-                    backdropFilter: 'blur(8px)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
