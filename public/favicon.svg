@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#590D22" />
+      <stop offset="100%" stop-color="#140A0E" />
+    </radialGradient>
+    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB3C6" />
+      <stop offset="45%" stop-color="#E01E5A" />
+      <stop offset="100%" stop-color="#A4133C" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#bg)" />
+  <rect
+    x="2"
+    y="2"
+    width="60"
+    height="60"
+    rx="16"
+    fill="none"
+    stroke="#FFB3C6"
+    stroke-opacity="0.35"
+    stroke-width="1.5"
+  />
+  <path
+    d="M32 50.5l-2.6-2.36C19.8 39.4 13.5 33.65 13.5 26.6c0-5.74 4.5-10.25 10.25-10.25 3.25 0 6.37 1.52 8.25 3.92 1.88-2.4 5-3.92 8.25-3.92 5.75 0 10.25 4.51 10.25 10.25 0 7.05-6.3 12.8-15.9 21.54L32 50.5z"
+    fill="url(#heartGrad)"
+  />
+  <circle cx="24" cy="24" r="2.4" fill="#FFE5EC" opacity="0.7" />
+</svg>
