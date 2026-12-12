@@ -181,7 +181,8 @@ function CardSlideshow({ slides, onExpandAt }) {
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        backgroundColor: '#140A0E',
+        background:
+          'radial-gradient(ellipse at center, rgba(89, 13, 34, 0.45) 0%, #140A0E 80%)',
       }}
     >
       <AnimatePresence initial={false} custom={direction} mode="popLayout">
@@ -201,8 +202,7 @@ function CardSlideshow({ slides, onExpandAt }) {
             inset: 0,
             width: '100%',
             height: '100%',
-            objectFit: 'cover',
-            objectPosition: activeSlide.objectPosition || 'center center',
+            objectFit: 'contain',
             display: 'block',
           }}
         />
@@ -492,7 +492,7 @@ export default function MemoryGallery() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
           gap: '24px',
         }}
       >
@@ -537,8 +537,10 @@ export default function MemoryGallery() {
                 style={{
                   position: 'relative',
                   width: '100%',
-                  aspectRatio: '4 / 3',
+                  aspectRatio: '16 / 9',
                   overflow: 'hidden',
+                  background:
+                    'radial-gradient(ellipse at center, rgba(89, 13, 34, 0.45) 0%, #140A0E 80%)',
                 }}
               >
                 {hasSlides ? (
@@ -551,10 +553,11 @@ export default function MemoryGallery() {
                     src={item.image}
                     alt={item.title}
                     loading="lazy"
+                    decoding="async"
                     style={{
                       width: '100%',
                       height: '100%',
-                      objectFit: 'cover',
+                      objectFit: 'contain',
                       display: 'block',
                       transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
@@ -738,8 +741,9 @@ export default function MemoryGallery() {
                 style={{
                   position: 'relative',
                   width: '100%',
-                  aspectRatio: '16 / 10',
-                  minHeight: '280px',
+                  aspectRatio: '16 / 9',
+                  minHeight: '220px',
+                  maxHeight: '62vh',
                   background: '#140A0E',
                   overflow: 'hidden',
                 }}
